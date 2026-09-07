@@ -1,0 +1,66 @@
+import type { SyncTask } from "./types";
+
+const common = {
+  conditions: {
+    skipIfRunning: true,
+    pauseOnBattery: false,
+    waitForNetwork: true,
+    runMissed: true,
+    notifyOnFailure: true,
+  },
+  filter: { include: [], exclude: [] },
+  performance: { transfers: "auto" as const, checkers: "auto" as const },
+  retry: { retries: 3, lowLevelRetries: 10 },
+  enabled: true,
+  createdAt: "2026-09-06T08:00:00-07:00",
+  updatedAt: "2026-09-06T08:00:00-07:00",
+};
+
+export const mockTasks: SyncTask[] = [
+  {
+    ...common,
+    id: "documents-backup",
+    name: "Documents Backup",
+    source: { kind: "local", storageId: "local", path: "C:\\Users\\V\\Documents", displayPath: "C:\\Users\\V\\Documents" },
+    destination: { kind: "remote", storageId: "onedrive", path: "/Backup/Documents", displayPath: "OneDrive:/Backup/Documents" },
+    mode: "versioned-backup",
+    modeDetail: "保留 30 天",
+    schedule: { type: "interval", expression: "30m", label: "每 30 分钟" },
+    status: "running",
+    progress: 38,
+    nextRunLabel: "下次 08:00",
+  },
+  {
+    ...common,
+    id: "ai-projects",
+    name: "AI Projects",
+    source: { kind: "local", storageId: "local", path: "D:\\AI\\AI Project", displayPath: "D:\\AI\\AI Project" },
+    destination: { kind: "remote", storageId: "nas", path: "/AI-Backup", displayPath: "NAS:/AI-Backup" },
+    mode: "accumulate",
+    schedule: { type: "daily", expression: "03:30", label: "每天 03:30" },
+    status: "success",
+    nextRunLabel: "1 小时前",
+  },
+  {
+    ...common,
+    id: "notes",
+    name: "Notes",
+    source: { kind: "local", storageId: "local", path: "E:\\Notes", displayPath: "E:\\Notes" },
+    destination: { kind: "remote", storageId: "webdav", path: "/Notes", displayPath: "WebDAV:/Notes" },
+    mode: "bisync",
+    schedule: { type: "interval", expression: "15m", label: "每 15 分钟" },
+    status: "success",
+    nextRunLabel: "下次 07:45",
+  },
+  {
+    ...common,
+    id: "photo-archive",
+    name: "Photo Archive",
+    source: { kind: "local", storageId: "local", path: "D:\\Camera\\Export", displayPath: "D:\\Camera\\Export" },
+    destination: { kind: "remote", storageId: "s3", path: "/photo-archive", displayPath: "S3:/photo-archive" },
+    mode: "move",
+    schedule: { type: "weekly", expression: "SUN 02:00", label: "每周日 02:00" },
+    status: "idle",
+    nextRunLabel: "今晚运行",
+  },
+];

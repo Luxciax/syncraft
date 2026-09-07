@@ -1,0 +1,24 @@
+{
+  "name": "syncraft",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "typecheck": "tsc -b --pretty false",
+    "tauri": "tauri",
+    "desktop:dev": "tauri dev",
+    "desktop:build": "tauri build"
+  },
+  "dependencies": {
+    "@tauri-apps/api": "2.4.1",
+    "@tauri-apps/plugin-dialog": "2.2.2",
+    "lucide": "^0.544.0"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "2.4.1",
+    "typescript": "^5.9.2",
+    "vite": "^7.1.4"
+  }
+}
