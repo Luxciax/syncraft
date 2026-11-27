@@ -23,12 +23,8 @@ const cache: PersistentCache = {
 const writeQueues = new Map<Section, Promise<void>>();
 
 function parseLegacy(key: string): unknown {
-  try {
-    const raw = localStorage.getItem(key);
-    return raw ? JSON.parse(raw) : undefined;
-  } catch {
-    return undefined;
-  }
+  const raw = localStorage.getItem(key);
+  return raw ? JSON.parse(raw) : undefined;
 }
 
 function queueNativeWrite(section: Section, value: unknown): void {
@@ -44,9 +40,9 @@ export async function initializePersistentState(): Promise<void> {
   if (!isTauriRuntime()) return;
   const native = await loadNativePersistentState();
 
-  const legacyTasks = parseLegacy("syncraft.tasks.v1");
-  const legacyHistory = parseLegacy("syncraft.history.v1");
-  const legacySettings = parseLegacy("syncraft.background.v1");
+  const legacyTasks = native.tasks === undefined ? parseLegacy("syncraft.tasks.v1") : undefined;
+  const legacyHistory = native.history === undefined ? parseLegacy("syncraft.history.v1") : undefined;
+  const legacySettings = native.settings === undefined ? parseLegacy("syncraft.background.v1") : undefined;
 
   cache.tasks = Array.isArray(native.tasks)
     ? native.tasks as SyncTask[]

@@ -14,12 +14,9 @@ export class LocalStorageHistoryRepository implements HistoryRepository {
     if (isTauriRuntime()) return readNativeHistory();
     const raw = localStorage.getItem(storageKey);
     if (!raw) return null;
-    try {
-      const parsed: unknown = JSON.parse(raw);
-      return Array.isArray(parsed) ? (parsed as TaskRun[]) : null;
-    } catch {
-      return null;
-    }
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) throw new Error("运行历史格式无效，请先恢复备份。");
+    return parsed as TaskRun[];
   }
 
   write(runs: TaskRun[]): void {

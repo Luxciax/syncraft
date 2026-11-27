@@ -15,12 +15,9 @@ export class LocalStorageTaskRepository implements TaskRepository {
     const raw = localStorage.getItem(storageKey);
     if (!raw) return null;
 
-    try {
-      const parsed: unknown = JSON.parse(raw);
-      return Array.isArray(parsed) ? (parsed as SyncTask[]) : null;
-    } catch {
-      return null;
-    }
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) throw new Error("任务数据格式无效，请先恢复备份。");
+    return parsed as SyncTask[];
   }
 
   write(tasks: SyncTask[]): void {

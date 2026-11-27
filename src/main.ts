@@ -19,4 +19,12 @@ async function bootstrap(): Promise<void> {
   refreshIcons();
 }
 
-void bootstrap();
+void bootstrap().catch(() => {
+  const message = document.createElement("p");
+  message.setAttribute("role", "alert");
+  message.textContent = "应用启动失败，请检查本地数据或运行环境后重试。";
+  const retry = document.createElement("button");
+  retry.textContent = "重新加载";
+  retry.addEventListener("click", () => window.location.reload());
+  root!.replaceChildren(message, retry);
+});
