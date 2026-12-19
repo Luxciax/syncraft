@@ -2,7 +2,7 @@ export function renderBackupRestoreModal(): string {
   return `
     <div class="overlay" data-backup-restore-modal aria-hidden="true">
       <div class="modal backup-modal" role="dialog" aria-modal="true" aria-labelledby="backup-restore-title">
-        <div class="modal-head">
+        <div class="modal-head ch-teal">
           <div><div class="modal-title" id="backup-restore-title" data-backup-restore-title>备份恢复</div><div class="modal-sub" data-backup-restore-sub>选择恢复点并恢复到新的本地目录</div></div>
           <button class="modal-close" type="button" data-close-backup-restore aria-label="关闭"><i data-lucide="x"></i></button>
         </div>

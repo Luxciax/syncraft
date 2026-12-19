@@ -35,7 +35,7 @@ function renderTask(task: SyncTask): string {
     : "";
 
   return `
-    <div class="task" data-task-id="${task.id}">
+    <div class="task st-${task.status}" data-task-id="${task.id}">
       <div class="task-name">
         <div class="task-icon"><i data-lucide="${mode.icon}"></i></div>
         <div class="truncate">
@@ -72,40 +72,95 @@ export function renderTasksPage(): string {
       && date.getDate() === today.getDate();
   });
   const transferredToday = runsToday.reduce((sum, run) => sum + run.transferredBytes, 0);
-  const formatBytes = (bytes: number) => {
-    if (!bytes) return "0 B";
-    const units = ["B", "KB", "MB", "GB", "TB"];
-    let value = bytes;
-    let unit = 0;
-    while (value >= 1024 && unit < units.length - 1) { value /= 1024; unit += 1; }
-    return `${value >= 10 || unit === 0 ? value.toFixed(0) : value.toFixed(1)} ${units[unit]}`;
-  };
   const running = tasks.filter((task) => task.status === "running").length;
+  const enabledCount = tasks.filter((task) => task.enabled).length;
   const abnormal = tasks.filter((task) => task.status === "failed" || task.status === "warning").length;
+
   const taskList = tasks.length > 0
     ? `<div class="task-list">${tasks.map(renderTask).join("")}</div>`
-    : `<div class="empty-state"><strong>还没有同步任务</strong><span>创建一个任务后，Syncraft 会按计划在后台自动运行。</span><button class="btn" type="button" data-new-task-inline><i data-lucide="plus"></i>新建任务</button></div>`;
+    : `<div class="empty-state"><strong>还没有同步任务</strong><span>创建一个任务后，Syncraft 会按计划在后台自动运行。</span><button class="btn primary" type="button" data-new-task-inline><i data-lucide="plus"></i>新建任务</button></div>`;
 
   return `
     <section class="page" data-page="tasks">
       <div class="hero-row">
         <div>
           <h1>备份与同步</h1>
-          <p class="sub">${tasks.length === 0 ? "创建第一个同步或备份任务。" : `${tasks.length} 个任务正在被管理。`}</p>
+          <p class="sub">${tasks.length === 0 ? "创建第一个同步或备份任务。" : `正在托管 ${tasks.length} 个同步与备份任务，支持 Dry Run 预演与恢复点保护。`}</p>
+        </div>
+      </div>
+
+      <div class="authmcp-hero">
+        <div class="authmcp-hero-top">
+          <div>
+            <div class="authmcp-hero-title">快捷同步控制台</div>
+            <div class="authmcp-hero-sub">${running > 0 ? `当前有 ${running} 个任务正在后台高速传输` : `${enabledCount} 个启用任务就绪，随时可发起安全预演或立即同步`}</div>
+          </div>
+          <span class="authmcp-hero-chip">${isDesktop ? "Rclone Native" : "Preview Mode"}</span>
+        </div>
+        <div class="authmcp-hero-grid">
+          <button class="hero-tile" type="button" data-hero-new-task>
+            <div class="hero-tile-head"><i data-lucide="plus-circle"></i>新建同步任务</div>
+            <span>向导配置源目录与远端</span>
+          </button>
+          <button class="hero-tile" type="button" data-run-all>
+            <div class="hero-tile-head"><i data-lucide="play-circle"></i>立即运行全部</div>
+            <span>按序执行已启用任务</span>
+          </button>
+          <button class="hero-tile" type="button" data-route="/remotes">
+            <div class="hero-tile-head"><i data-lucide="cloud"></i>管理远程存储</div>
+            <span>查看 Rclone Remote 状态</span>
+          </button>
+          <button class="hero-tile" type="button" data-route="/history">
+            <div class="hero-tile-head"><i data-lucide="history"></i>运行历史与日志</div>
+            <span>审计传输记录与错误详情</span>
+          </button>
         </div>
       </div>
 
       <div class="stats">
-        <div class="stat"><div class="stat-top"><span>今日运行</span><i data-lucide="activity"></i></div><div class="stat-value">${isDesktop ? String(runsToday.length) : "12"}</div><div class="stat-note">${isDesktop ? `${runsToday.filter((run) => run.status === "success").length} 成功 · ${runsToday.filter((run) => run.status === "failed").length} 失败` : "11 成功 · 1 运行中"}</div></div>
-        <div class="stat"><div class="stat-top"><span>今日传输</span><i data-lucide="arrow-up-down"></i></div><div class="stat-value">${isDesktop ? formatBytes(transferredToday) : "18.6 GB"}</div><div class="stat-note">${isDesktop ? `${runsToday.reduce((sum, run) => sum + run.transferredFiles, 0)} 个文件` : "4,823 个文件"}</div></div>
-        <div class="stat"><div class="stat-top"><span>活动任务</span><i data-lucide="timer"></i></div><div class="stat-value">${tasks.filter((task) => task.enabled).length}</div><div class="stat-note">${running} 个任务正在运行</div></div>
-        <div class="stat"><div class="stat-top"><span>异常</span><i data-lucide="circle-alert"></i></div><div class="stat-value">${abnormal}</div><div class="stat-note">${abnormal === 0 ? "当前无失败或警告" : "需要检查任务状态"}</div></div>
+        <div class="stat sc-blue">
+          <div>
+            <div class="stat-top">今日运行</div>
+            <div class="stat-value">${isDesktop ? String(runsToday.length) : "12"}</div>
+            <div class="stat-note">${isDesktop ? `${runsToday.filter((run) => run.status === "success").length} 成功 · ${runsToday.filter((run) => run.status === "failed").length} 失败` : "11 成功 · 1 运行中"}</div>
+          </div>
+          <div class="stat-ico"><i data-lucide="activity"></i></div>
+        </div>
+        <div class="stat sc-emerald">
+          <div>
+            <div class="stat-top">今日传输</div>
+            <div class="stat-value">${isDesktop ? formatBytes(transferredToday) : "18.6 GB"}</div>
+            <div class="stat-note">${isDesktop ? `${runsToday.reduce((sum, run) => sum + run.transferredFiles, 0)} 个文件` : "4,823 个文件"}</div>
+          </div>
+          <div class="stat-ico"><i data-lucide="arrow-up-down"></i></div>
+        </div>
+        <div class="stat sc-cyan">
+          <div>
+            <div class="stat-top">活动任务</div>
+            <div class="stat-value">${enabledCount}</div>
+            <div class="stat-note">${running} 个任务正在运行</div>
+          </div>
+          <div class="stat-ico"><i data-lucide="timer"></i></div>
+        </div>
+        <div class="stat sc-orange">
+          <div>
+            <div class="stat-top">异常告警</div>
+            <div class="stat-value">${abnormal}</div>
+            <div class="stat-note">${abnormal === 0 ? "当前无失败或警告" : "需要检查任务状态"}</div>
+          </div>
+          <div class="stat-ico"><i data-lucide="circle-alert"></i></div>
+        </div>
       </div>
 
-      <div class="section-head"><div class="section-title">同步任务</div><div class="section-meta">按最近运行排序</div></div>
-      ${taskList}
+      <div class="authmcp-panel">
+        <div class="card-header ch-blue">
+          <div class="card-header-title"><i data-lucide="layers"></i><span>同步任务列表</span></div>
+          <span class="card-header-meta">按状态左边框着色区分 · 共 ${tasks.length} 项</span>
+        </div>
+        ${taskList}
+      </div>
 
-      <div class="section-head"><div class="section-title">最近活动</div><button class="text-action" type="button" data-route="/history">查看全部历史</button></div>
+      <div class="section-head"><div class="section-title">最近活动</div><button class="text-action" type="button" data-route="/history">查看全部历史 →</button></div>
       <div class="empty-mini">${isDesktop ? "暂无新的运行活动。" : "Documents Backup 正在上传 1.7 GB，共 326 个文件。当前速度 41.8 MB/s。"}</div>
     </section>`;
 }

@@ -32,23 +32,29 @@ export function renderHistoryPage(): string {
             ? `<div class="history-error">重试 ${run.retryCount} 次</div>`
             : "";
         return `<div class="history-row">
-          <div>${new Date(run.startedAt).toLocaleString()}</div>
-          <div>${escapeHtml(taskName)}</div>
-          <div><span class="badge ${result.className}">${result.label}</span>${detail}</div>
+          <div class="mono">${new Date(run.startedAt).toLocaleString()}</div>
+          <div><strong>${escapeHtml(taskName)}</strong></div>
+          <div><span class="badge ${result.className}"><span class="dot"></span>${result.label}</span>${detail}</div>
           <div>${run.addedFiles}</div>
           <div>${formatBytes(run.transferredBytes)}</div>
-          <div>${formatDuration(run)}</div>
-          <div>${run.logRef ? `<button class="text-action" type="button" data-run-log="${escapeHtml(run.logRef)}">查看</button>` : "—"}</div>
+          <div class="mono">${formatDuration(run)}</div>
+          <div>${run.logRef ? `<button class="text-action" type="button" data-run-log="${escapeHtml(run.logRef)}">查看日志</button>` : "—"}</div>
         </div>`;
       }).join("")
     : `<div class="history-empty">还没有运行记录。</div>`;
 
   return `
     <section class="page" data-page="history">
-      <div class="hero-row"><div><h1>运行历史</h1><p class="sub">记录任务结果、变更数量、传输量与耗时。</p></div></div>
-      <div class="history-table">
-        <div class="history-row header"><div>时间</div><div>任务</div><div>结果</div><div>新增</div><div>传输</div><div>耗时</div><div>日志</div></div>
-        ${rows}
+      <div class="hero-row"><div><h1>运行历史</h1><p class="sub">记录每次任务结果、变更数量、传输量、耗时与原始日志。</p></div></div>
+      <div class="authmcp-panel">
+        <div class="card-header ch-blue">
+          <div class="card-header-title"><i data-lucide="scroll-text"></i><span>执行审计记录</span></div>
+          <span class="card-header-meta">共 ${runs.length} 条记录</span>
+        </div>
+        <div class="history-table">
+          <div class="history-row header"><div>时间</div><div>任务</div><div>结果</div><div>新增</div><div>传输</div><div>耗时</div><div>日志</div></div>
+          ${rows}
+        </div>
       </div>
       <div class="log-viewer" data-log-viewer hidden>
         <div class="log-viewer-head"><div><strong>运行日志</strong><span data-log-title></span></div><button class="icon-btn" type="button" data-close-log aria-label="关闭日志"><i data-lucide="x"></i></button></div>

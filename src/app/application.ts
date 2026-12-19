@@ -9,16 +9,43 @@ import { initializeBackgroundPreferences } from "../features/background/service"
 import { bindSettingsController } from "../modules/settings/controller";
 import { bindRemotesController } from "../modules/remotes/controller";
 import { bindHistoryController } from "../modules/history/controller";
+import { historyStore } from "../modules/history/store";
 import { taskStore } from "../modules/tasks/store";
 import { runTask, stopTask } from "../features/task-run/service";
 import { confirmTaskRemoval } from "../services/desktop/dialog";
 
 const defaultRoute = "/tasks";
+const THEME_STORAGE_KEY = "syncraft-theme";
+const SIDEBAR_STORAGE_KEY = "syncraft-sidebar-collapsed";
+
+function isDarkTheme(): boolean {
+  return document.documentElement.classList.contains("dark");
+}
+
+function isSidebarCollapsed(): boolean {
+  try {
+    return localStorage.getItem(SIDEBAR_STORAGE_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function getNavBadge(route: string): string {
+  if (route === "/tasks") {
+    const count = taskStore.getAll().length;
+    return `<span class="nav-pill hide-when-collapsed">${count}</span>`;
+  }
+  if (route === "/history") {
+    const count = historyStore.getAll().length;
+    return count > 0 ? `<span class="nav-pill hide-when-collapsed">${count}</span>` : "";
+  }
+  return "";
+}
 
 function renderNavigation(registry: ModuleRegistry, placement: "main" | "bottom", activeRoute: string): string {
   return registry.getNavigation()
     .filter((item) => (item.placement ?? "main") === placement)
-    .map((item) => `<button class="nav-btn ${item.route === activeRoute ? "active" : ""}" type="button" data-route="${item.route}"><i data-lucide="${item.icon}"></i><span>${item.label}</span></button>`)
+    .map((item) => `<button class="nav-btn ${item.route === activeRoute ? "active" : ""}" type="button" data-route="${item.route}" title="${item.label}"><i data-lucide="${item.icon}"></i><span class="hide-when-collapsed">${item.label}</span>${getNavBadge(item.route)}</button>`)
     .join("");
 }
 
@@ -26,17 +53,48 @@ function renderShell(registry: ModuleRegistry, routePath: string): string {
   const route = registry.findRoute(routePath) ?? registry.findRoute(defaultRoute);
   if (!route) throw new Error("Syncraft has no enabled routes.");
   const tasksActive = route.path === "/tasks";
+  const dark = isDarkTheme();
+  const collapsed = isSidebarCollapsed();
+  const runningCount = taskStore.getAll().filter((t) => t.status === "running").length;
 
   return `
-    <div class="app-shell">
+    <div class="app-shell ${collapsed ? "sidebar-collapsed" : ""}" data-app-shell>
+      <div class="mobile-backdrop" data-mobile-backdrop></div>
       <aside class="sidebar">
-        <div class="brand"><div class="brand-mark"><i data-lucide="refresh-cw"></i></div><span>Syncraft</span></div>
+        <div class="brand-head">
+          <div class="brand">
+            <div class="brand-mark"><i data-lucide="refresh-cw"></i></div>
+            <span class="hide-when-collapsed">Syncraft</span>
+          </div>
+          <button class="sidebar-collapse-btn" type="button" data-sidebar-toggle title="折叠 / 展开侧栏" aria-label="折叠侧栏">
+            <i data-lucide="chevron-left"></i>
+          </button>
+        </div>
         <nav class="nav">${renderNavigation(registry, "main", route.path)}</nav>
         <div class="nav-spacer"></div>
-        <div class="sidebar-bottom">${renderNavigation(registry, "bottom", route.path)}<div class="version">Rclone · Tauri Adapter</div></div>
+        <div class="sidebar-bottom">
+          ${renderNavigation(registry, "bottom", route.path)}
+          <div class="sidebar-status hide-when-collapsed">
+            <div class="sidebar-status-line"><span class="live-dot"></span><span>Rclone 引擎就绪</span></div>
+            <div class="sidebar-status-sub num">${runningCount > 0 ? `${runningCount} 个任务运行中` : "后台调度待命中"}</div>
+          </div>
+          <button class="theme-toggle-btn" type="button" data-theme-toggle title="${dark ? "切换清爽浅色" : "切换深海暗色"}">
+            <i data-lucide="${dark ? "sun" : "moon"}"></i>
+            <span class="hide-when-collapsed">${dark ? "切换清爽浅色" : "切换深海暗色"}</span>
+          </button>
+          <div class="version hide-when-collapsed">Rclone · Tauri Adapter</div>
+        </div>
       </aside>
       <main class="main">
-        <header class="topbar"><div class="page-title">${route.title}</div><div class="top-actions">${tasksActive ? `<button class="icon-btn" type="button" title="全部运行" data-run-all><i data-lucide="play"></i></button><button class="btn primary" type="button" data-new-task><i data-lucide="plus"></i>新建任务</button>` : ""}</div></header>
+        <header class="topbar">
+          <div class="topbar-left">
+            <button class="mobile-nav-btn" type="button" data-mobile-nav-toggle aria-label="打开导航"><i data-lucide="menu"></i></button>
+            <div class="page-title">${route.title}</div>
+          </div>
+          <div class="top-actions">
+            ${tasksActive ? `<button class="btn" type="button" title="全部运行" data-run-all><i data-lucide="play"></i>全部运行</button><button class="btn primary" type="button" data-new-task><i data-lucide="plus"></i>新建任务</button>` : ""}
+          </div>
+        </header>
         <div class="content" data-route-content>${route.render()}</div>
       </main>
     </div>
@@ -65,8 +123,41 @@ export function createApplication(root: HTMLElement, refreshIcons: () => void): 
   };
 
   const bindGlobalControllers = () => {
+    const shell = root.querySelector<HTMLElement>("[data-app-shell]");
+    root.querySelector("[data-sidebar-toggle]")?.addEventListener("click", () => {
+      if (!shell) return;
+      const collapsed = shell.classList.toggle("sidebar-collapsed");
+      try {
+        localStorage.setItem(SIDEBAR_STORAGE_KEY, collapsed ? "1" : "0");
+      } catch {
+        // ignore storage restrictions
+      }
+    });
+
+    root.querySelector("[data-theme-toggle]")?.addEventListener("click", () => {
+      const dark = document.documentElement.classList.toggle("dark");
+      try {
+        localStorage.setItem(THEME_STORAGE_KEY, dark ? "dark" : "light");
+      } catch {
+        // ignore storage restrictions
+      }
+      navigate(currentRoute);
+      showToast(dark ? "已切换至深海暗色主题" : "已切换至清爽浅色主题");
+    });
+
+    root.querySelector("[data-mobile-nav-toggle]")?.addEventListener("click", () => {
+      shell?.classList.toggle("mobile-nav-open");
+    });
+
+    root.querySelector("[data-mobile-backdrop]")?.addEventListener("click", () => {
+      shell?.classList.remove("mobile-nav-open");
+    });
+
     root.querySelectorAll<HTMLElement>("[data-route]").forEach((button) => {
-      button.addEventListener("click", () => navigate(button.dataset.route ?? defaultRoute));
+      button.addEventListener("click", () => {
+        shell?.classList.remove("mobile-nav-open");
+        navigate(button.dataset.route ?? defaultRoute);
+      });
     });
 
     root.querySelectorAll<HTMLButtonElement>(".switch").forEach((button) => {
@@ -77,7 +168,7 @@ export function createApplication(root: HTMLElement, refreshIcons: () => void): 
       });
     });
 
-    root.querySelector("[data-run-all]")?.addEventListener("click", async () => {
+    const handleRunAll = async () => {
       const tasks = taskStore.getAll().filter((task) => task.enabled && task.status !== "running" && !task.activeRunId);
       if (tasks.length === 0) {
         showToast("没有可运行的任务");
@@ -110,6 +201,12 @@ export function createApplication(root: HTMLElement, refreshIcons: () => void): 
         if (currentRoute === "/tasks") navigate("/tasks");
       }
       showToast(`批量运行结束：${completed} 完成 · ${failed} 失败 · ${skipped} 跳过`);
+    };
+
+    root.querySelectorAll<HTMLElement>("[data-run-all]").forEach((button) => {
+      button.addEventListener("click", () => {
+        void handleRunAll();
+      });
     });
 
     const taskEditor = bindTaskCreateController({
@@ -120,6 +217,9 @@ export function createApplication(root: HTMLElement, refreshIcons: () => void): 
         void refreshNativeScheduler();
         navigate("/tasks");
       },
+    });
+    root.querySelector("[data-hero-new-task]")?.addEventListener("click", () => {
+      taskEditor.openCreate();
     });
     const backupRestore = bindBackupRestoreController({ root, refreshIcons, showToast });
 
