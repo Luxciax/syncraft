@@ -63,7 +63,7 @@ function renderShell(registry: ModuleRegistry, routePath: string): string {
       <aside class="sidebar">
         <div class="brand-head">
           <div class="brand">
-            <div class="brand-mark"><i data-lucide="refresh-cw"></i></div>
+            <div class="brand-mark"><img src="/brand-icon.png" alt="Syncraft" /></div>
             <span class="hide-when-collapsed">Syncraft</span>
           </div>
           <button class="sidebar-collapse-btn" type="button" data-sidebar-toggle title="折叠 / 展开侧栏" aria-label="折叠侧栏">
