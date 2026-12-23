@@ -1,6 +1,6 @@
 [package]
 name = "syncraft"
-version = "0.1.0"
+version = "0.2.0"
 description = "A focused Rclone-powered desktop sync and backup client"
 authors = ["Syncraft"]
 edition = "2021"
