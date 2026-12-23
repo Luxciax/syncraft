@@ -17,3 +17,5 @@ src-tauri/vendor/
 Thumbs.db
 *.log
 
+
+dist-installers/
